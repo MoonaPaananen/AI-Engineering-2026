@@ -1,26 +1,19 @@
 # Analysis Report: testcode_easy.exe
 
-## Program Overview
-`testcode_easy.exe` is a simple authentication program that requires a username and password as command-line arguments to unlock a flag.
+## Summary
+The binary is a simple authentication utility that takes a name and a password via command-line arguments. If the correct password is provided, it decrypts and prints a hidden flag.
 
-## Program Flow
-1. **Entry Point**: The `main` function expects two command-line arguments: a username and a password.
-2. **User Greeting**: The program executes `greet_user` to display a welcome message.
-3. **Password Verification**: The `check_password` function compares the user-provided password against a hardcoded string using `strcmp`.
-4. **Flag Output**: Upon successful password verification, the `print_flag` function decrypts and prints the flag to the console.
+## Function Analysis
+- **`sym.main`**: Orchestrates the program flow. It validates command-line arguments and coordinates calls to the greeting, password check, and flag printing functions.
+- **`sym.check_password`**: Performs a string comparison between the user input and a hardcoded plaintext password (`s3cr3t_p4ss`).
+- **`sym.print_flag`**: Decrypts an obfuscated byte array using a XOR cipher with the key `0x2a`.
+- **`sym.greet_user`**: Prints a greeting message to the user.
 
-## Findings
+## Security Findings
+1. **Hardcoded Credentials**: The password `s3cr3t_p4ss` is stored in plaintext within the binary, allowing an attacker to bypass authentication easily via static analysis.
+2. **Buffer Overflow**: The `sym.greet_user` function uses `strcpy` to move the user-supplied name into a local buffer without performing bounds checking. This could lead to a stack-based buffer overflow if an excessively long name is provided.
+3. **Weak Obfuscation**: The flag is "protected" by a simple XOR cipher with a static key (`0x2a`), which provides no real security and can be trivially reversed.
 
-### Hardcoded Credentials
-- **Password**: The password required for access is hardcoded as `s3cr3t_p4ss`.
-
-### Flag Logic
-- **Encryption**: The flag is stored in an encrypted format, specifically XORed with the key `0x2a`.
-- **Length**: The flag is 11 characters long.
-
-### Security Weaknesses
-- **Plaintext Storage**: The password is stored in plaintext within the binary, making it easily discoverable via static analysis.
-- **Weak Encryption**: The use of a trivial XOR cipher for the flag provides minimal security.
-
-## Conclusion
-The binary is a basic CTF-style challenge. Access to the flag can be obtained by providing `s3cr3t_p4ss` as the second command-line argument.
+## Recovered Data
+- **Password**: `s3cr3t_p4ss`
+- **Decrypted Flag**: `FLAG{r5c4st}`
