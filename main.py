@@ -1,15 +1,12 @@
 import asyncio
 import sys
-
 from google.adk.runners import Runner
 from google.adk.sessions import InMemorySessionService
 from google.genai import types
-
-from binary_analyst.supervisor import root_agent
+from binary_analyst.lead_agent import root_agent
 import time
 
 start = time.perf_counter()
-
 APP_NAME = "binary_analyst"
 
 async def main():
@@ -29,6 +26,3 @@ async def main():
                 print(f"[{elapsed:6.1f}s] [{event.author}] {part.text}")
 
 asyncio.run(main())
-
-
-

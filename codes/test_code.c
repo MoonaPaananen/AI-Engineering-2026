@@ -1,4 +1,4 @@
-// crackme1.c - small test target for the binary analysis agents
+// test code
 #include <stdio.h>
 #include <string.h>
 

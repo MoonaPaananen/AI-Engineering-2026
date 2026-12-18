@@ -2,7 +2,7 @@ from google.adk.agents import LlmAgent
 from google.adk.tools.agent_tool import AgentTool
 from dotenv import load_dotenv
 from conf import api_model
-from .triage import triage_agent
+from .triage_agent import triage_agent
 from .decompiler_agent import decompiler_agent
 from .report_agent import report_writer
 

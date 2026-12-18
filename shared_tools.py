@@ -3,7 +3,6 @@ from pathlib import Path
 import r2pipe
 import os
 import shutil
-from conf import MAX_CHARS
 import json
 import os
 import shutil
@@ -11,10 +10,7 @@ import sys
 import urllib.request
 import zipfile
 from pathlib import Path
-
-PROJECT_ROOT = Path(__file__).resolve().parent
-TOOLS_DIR = PROJECT_ROOT / "tools"
-RELEASE_API = "https://api.github.com/repos/radareorg/radare2/releases/latest"
+from conf import R2_RELEASE_API, R2_DIR, MAX_CHARS
 
 def _find_radare2(base: Path) -> Path | None:
     """Return the path of radare2.exe under base, or None."""
@@ -28,11 +24,10 @@ def _find_radare2(base: Path) -> Path | None:
 def _add_to_path(folder: Path) -> None:
     os.environ["PATH"] = str(folder) + os.pathsep + os.environ["PATH"]
 
-
 def _download_radare2() -> None:
-    """Download the official radare2 Windows build from GitHub into ./tools."""
-    print("radare2 not found. Downloading the Windows build into ./tools (first run only)...")
-    request = urllib.request.Request(RELEASE_API, headers={"User-Agent": "binary-analyst"})
+    """Download the official radare2 Windows build from GitHub into ./radare2_tool."""
+    print("radare2 not found. Downloading the Windows build into ./radare2_tool (first run only)...")
+    request = urllib.request.Request(R2_RELEASE_API, headers={"User-Agent": "binary-analyst"})
     with urllib.request.urlopen(request) as response:
         release = json.load(response)
 
@@ -45,21 +40,20 @@ def _download_radare2() -> None:
     if not assets:
         raise RuntimeError(f"No suitable radare2 Windows build found. Assets: {names}")
 
-    TOOLS_DIR.mkdir(exist_ok=True)
-    zip_path = TOOLS_DIR / "radare2.zip"
+    R2_DIR.mkdir(exist_ok=True)
+    zip_path = R2_DIR / "radare2.zip"
     urllib.request.urlretrieve(assets[0]["browser_download_url"], zip_path)
     with zipfile.ZipFile(zip_path) as archive:
-        archive.extractall(TOOLS_DIR)
+        archive.extractall(R2_DIR)
     zip_path.unlink()
     print(f"Downloaded {assets[0]['name']}")
 
-
 def ensure_radare2() -> None:
-    """Make sure radare2 can be found: PATH, R2_BIN, ./tools, or download it (Windows)."""
+    """Make sure radare2 can be found: PATH, R2_BIN, ./radare2_tool, or download it (Windows)."""
     if shutil.which("radare2"):
         return
 
-    search_dirs = [TOOLS_DIR]
+    search_dirs = [R2_DIR]
     if os.environ.get("R2_BIN"):
         search_dirs.insert(0, Path(os.environ["R2_BIN"]))
     for base in search_dirs:
@@ -69,7 +63,7 @@ def ensure_radare2() -> None:
 
     if sys.platform == "win32":
         _download_radare2()
-        if (exe := _find_radare2(TOOLS_DIR)):
+        if (exe := _find_radare2(R2_DIR)):
             _add_to_path(exe.parent)
             return
 

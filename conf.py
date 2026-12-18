@@ -4,6 +4,8 @@ from dotenv import load_dotenv
 load_dotenv()
 
 MAX_CHARS = 6000
+R2_DIR = "radare2_tool"
+R2_RELEASE_API = "https://api.github.com/repos/radareorg/radare2/releases/latest"
 
 api_model = LiteLlm(
     model=os.environ["LEHMUS_MODEL_ID"],

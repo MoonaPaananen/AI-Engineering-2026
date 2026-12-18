@@ -1,4 +1,3 @@
-# Download the latest radare2 Windows build into ./tools
 $ErrorActionPreference = "Stop"
 New-Item -ItemType Directory -Force -Path tools | Out-Null
 
@@ -7,9 +6,7 @@ $asset = $release.assets | Where-Object { $_.name -like "*w64.zip" } | Select-Ob
 if (-not $asset) { throw "Windows build not found in the latest release." }
 
 Write-Host "Downloading $($asset.name)..."
-Invoke-WebRequest $asset.browser_download_url -OutFile "tools/radare2.zip"
-Expand-Archive "tools/radare2.zip" -DestinationPath "tools" -Force
-Remove-Item "tools/radare2.zip"
-
-Write-Host "radare2 installed to ./tools"
-
+Invoke-WebRequest $asset.browser_download_url -OutFile "radare2_tool/radare2.zip"
+Expand-Archive "radare2_tool/radare2.zip" -DestinationPath "radare2_tool" -Force
+Remove-Item "radare2_tool/radare2.zip"
+Write-Host "radare2 installed to ./radare2_tool"

@@ -12,11 +12,9 @@ def save_report(filename: str, content: str) -> dict:
         content: The full report in Markdown.
     """
     REPORT_DIR.mkdir(exist_ok=True)
-    # Keep only the file name so the agent cannot write outside the reports folder
     path = REPORT_DIR / Path(filename).name
     path.write_text(content, encoding="utf-8")
     return {"status": "ok", "path": str(path)}
-
 
 report_writer = LlmAgent(
     name="ReportWriter",

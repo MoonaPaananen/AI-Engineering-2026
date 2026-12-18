@@ -1,60 +1,42 @@
 from google.adk.agents import LlmAgent
-from conf import api_model
 
+from conf import api_model
 from shared_tools import check_path, open_binary, resolve_function, truncate
 
-def _prepare(path: str, function: str):
-    """Open the binary and resolve the function name. Returns (r2, name, error)."""
+def _open_function(path: str, function: str):
+    """Open the binary and find the function. Returns (r2, name) or an error dict."""
     if (err := check_path(path)):
-        return None, None, err
+        return err
     r2 = open_binary(path)
-    resolved = resolve_function(r2, function)
-    if resolved is None:
-        return None, None, {
-            "status": "error",
-            "message": f"Function not found: {function}. Use list_functions to see valid names.",
-        }
-    return r2, resolved, None
+    name = resolve_function(r2, function)
+    if name is None:
+        return {"status": "error", "message": f"Function not found: {function}"}
+    return r2, name
 
 def decompile_function(path: str, function: str) -> dict:
     """Decompile one function of a binary into C-like pseudocode.
 
     Args:
         path: Path to the binary file.
-        function: Function name (e.g. 'main', 'check_password', 'fcn.140001506')
-            or address (e.g. '0x140001506').
-
-    Returns:
-        A dict with status, the decompiler used and the pseudocode.
+        function: Function name or address as listed by the triage.
     """
-    r2, name, err = _prepare(path, function)
-    if err:
-        return err
-
-    code = r2.cmd(f"pdg @ {name}")
-    decompiler = "r2ghidra"
-    if not code.strip() or "r2pm" in code or "Cannot find" in code or "Invalid" in code:
-        code = r2.cmd(f"pdc @ {name}")
-        decompiler = "pdc"
-
-    return {"status": "ok", "function": name, "decompiler": decompiler,
-            "pseudocode": truncate(code)}
+    result = _open_function(path, function)
+    if isinstance(result, dict):
+        return result
+    r2, name = result
+    return {"status": "ok", "function": name, "pseudocode": truncate(r2.cmd(f"pdc @ {name}"))}
 
 def disassemble_function(path: str, function: str) -> dict:
     """Disassemble one function of a binary into assembly.
 
-    Use this when the pseudocode is unclear.
-
     Args:
         path: Path to the binary file.
-        function: Function name or address.
-
-    Returns:
-        A dict with status and the assembly listing.
+        function: Function name or address as listed by the triage.
     """
-    r2, name, err = _prepare(path, function)
-    if err:
-        return err
+    result = _open_function(path, function)
+    if isinstance(result, dict):
+        return result
+    r2, name = result
     return {"status": "ok", "function": name, "assembly": truncate(r2.cmd(f"pdf @ {name}"))}
 
 def get_xrefs(path: str, function: str) -> dict:
@@ -62,20 +44,16 @@ def get_xrefs(path: str, function: str) -> dict:
 
     Args:
         path: Path to the binary file.
-        function: Function name or address.
-
-    Returns:
-        A dict with 'called_by' and 'calls' lists.
+        function: Function name or address as listed by the triage.
     """
-    r2, name, err = _prepare(path, function)
-    if err:
-        return err
+    result = _open_function(path, function)
+    if isinstance(result, dict):
+        return result
+    r2, name = result
 
-    # Callers: references to this function
     callers = r2.cmdj(f"axtj @ {name}") or []
-    called_by = sorted({c.get("fcn_name", hex(c.get("from", 0))) for c in callers})
+    called_by = sorted({c.get("fcn_name", "unknown") for c in callers})
 
-    # Callees: call instructions inside this function
     ops = (r2.cmdj(f"pdfj @ {name}") or {}).get("ops", [])
     calls = sorted({op["disasm"] for op in ops if op.get("type") == "call"})
 
@@ -84,29 +62,22 @@ def get_xrefs(path: str, function: str) -> dict:
 decompiler_agent = LlmAgent(
     name="DecompilerAgent",
     model=api_model,
-    description=(
-        "Decompiles and explains ONE function of a binary. "
-        "Input: the binary path and the function name or address."
-    ),
-    instruction="""You are a reverse engineer analyzing one function at a time.
+    description="Decompiles and explains one function of a binary. "
+                "Input: the binary path and the function name or address.",
+    instruction="""You analyze one function of a binary.
 
-Steps:
-1. Call decompile_function for the requested function.
-2. If the pseudocode is unclear or looks wrong, call disassemble_function.
-3. Call get_xrefs to see who calls this function and what it calls.
+Use decompile_function first. Use disassemble_function if the pseudocode is unclear.
+Use get_xrefs to see how the function connects to the rest of the program.
 
-Then answer with exactly these sections:
-- Function: the radare2 name
-- Suggested name: a meaningful name (e.g. validate_password)
+Answer with these sections:
+- Function: the name you analyzed
+- Suggested name: a descriptive name for the function
 - Purpose: what the function does, in 1-3 sentences
-- Logic: the key steps (comparisons, loops, decoding, calls)
-- Security issues: e.g. unsafe strcpy without bounds check, hardcoded secret,
-  weak XOR encoding. Write 'None found' if there are none.
-- Recovered data: any secrets, keys or decoded values you can derive
+- Logic: the key steps
+- Security issues: any weaknesses you found, or 'None found'
+- Recovered data: any secrets, keys or values you found, or 'None'
 
-Rules:
-- Only report what you saw in the tool output. Do not guess.
-- If you decode something (e.g. XOR), show the key and the bytes you used.
+Only report what you saw in the tool output. Do not guess.
 """,
     tools=[decompile_function, disassemble_function, get_xrefs],
 )
