@@ -1,6 +1,5 @@
 from google.adk.agents import LlmAgent
 from conf import api_model
-import json
 
 from shared_tools import check_path, open_binary, resolve_function, truncate
 
@@ -32,7 +31,6 @@ def decompile_function(path: str, function: str) -> dict:
     if err:
         return err
 
-    # Prefer the r2ghidra decompiler (pdg) if installed, fall back to r2's own (pdc)
     code = r2.cmd(f"pdg @ {name}")
     decompiler = "r2ghidra"
     if not code.strip() or "r2pm" in code or "Cannot find" in code or "Invalid" in code:
