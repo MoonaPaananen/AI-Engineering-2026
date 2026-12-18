@@ -1,5 +1,4 @@
 from google.adk.agents import LlmAgent
-
 from conf import api_model
 from shared_tools import check_path, open_binary, resolve_function, truncate
 
@@ -50,10 +49,8 @@ def get_xrefs(path: str, function: str) -> dict:
     if isinstance(result, dict):
         return result
     r2, name = result
-
     callers = r2.cmdj(f"axtj @ {name}") or []
     called_by = sorted({c.get("fcn_name", "unknown") for c in callers})
-
     ops = (r2.cmdj(f"pdfj @ {name}") or {}).get("ops", [])
     calls = sorted({op["disasm"] for op in ops if op.get("type") == "call"})
 

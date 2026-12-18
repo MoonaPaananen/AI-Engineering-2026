@@ -1,4 +1,4 @@
-// test code
+// testcode
 #include <stdio.h>
 #include <string.h>
 

@@ -49,8 +49,7 @@ Each program is compiled at three difficulty levels:
    ```
 
 2. Install radare2:
-   - **Windows:** downloaded automatically on the first run. Alternatively run
-     `powershell -ExecutionPolicy Bypass -File setup_radare2.ps1`.
+   - **Windows:** downloaded automatically on the first run.
    - **Linux:** `sudo apt install radare2`
    - **macOS:** `brew install radare2`
 
