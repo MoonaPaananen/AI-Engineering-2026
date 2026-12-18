@@ -11,8 +11,8 @@ root_agent = LlmAgent(
     model=api_model,
     instruction="""You lead a binary analysis. 
 1. Call TriageAgent with the binary path.
-2. Call DecompilerAgent for the triage priorities, with the path,
-   function name and related triage findings.
+2. Call DecompilerAgent for every program function found by the triage (at most 5),
+   with the path, function name and related triage findings
 3. Call ReportWriter with all findings, including security issues.
 """,
     tools=[

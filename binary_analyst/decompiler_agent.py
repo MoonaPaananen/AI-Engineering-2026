@@ -2,6 +2,19 @@ from google.adk.agents import LlmAgent
 from conf import api_model
 from shared_tools import check_path, open_binary, resolve_function, truncate
 
+def read_bytes(path: str, address: str, length: int) -> dict:
+    """Read raw bytes from an address in the binary.
+
+    Args:
+        path: Path to the binary file.
+        address: Start address, e.g. '0x140009000'.
+        length: Number of bytes to read (max 256).
+    """
+    if (err := check_path(path)):
+        return err
+    data = open_binary(path).cmdj(f"pxj {min(length, 256)} @ {address}") or []
+    return {"status": "ok", "address": address, "bytes": [hex(b) for b in data]}
+
 def _open_function(path: str, function: str):
     """Open the binary and find the function. Returns (r2, name) or an error dict."""
     if (err := check_path(path)):
@@ -65,6 +78,7 @@ decompiler_agent = LlmAgent(
 
 Use decompile_function first. Use disassemble_function if the pseudocode is unclear.
 Use get_xrefs to see how the function connects to the rest of the program.
+If the function uses data stored in the binary, read it with read_bytes.
 
 Answer with these sections:
 - Function: the name you analyzed
@@ -76,5 +90,5 @@ Answer with these sections:
 
 Only report what you saw in the tool output. Do not guess.
 """,
-    tools=[decompile_function, disassemble_function, get_xrefs],
+    tools=[decompile_function, disassemble_function, get_xrefs, read_bytes],
 )
